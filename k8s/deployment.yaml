@@ -19,3 +19,7 @@ spec:
           image: ghcr.io/jbe-1988/storingsmelder:1.1
           ports:
             - containerPort: 8000
+          env:
+            # TODO: wachtwoord staat hier in platte tekst, halen we eruit in opdracht 3 (Secret)
+            - name: DATABASE_URL
+              value: postgresql://storing:geheim@db:5432/storingen
