@@ -24,7 +24,7 @@ app = Flask(__name__)
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 SQLITE_PAD = os.environ.get("SQLITE_PAD", "/data/storingen.db")
-APP_TITEL = os.environ.get("APP_TITEL", "Storingsmelder")
+APP_TITEL = os.environ.get("APP_TITEL", "Storingsmelder op Kubernetes")
 
 # Postgres en SQLite schrijven hun parameters anders. We zetten het teken hier
 # een keer vast in plaats van het overal in de query's te herhalen.
@@ -170,4 +170,3 @@ maak_tabel()
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))
-#kill yoursself wth am i supposed to change without breaking the app
