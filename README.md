@@ -49,7 +49,19 @@ git clone https://github.com/JBE-1988/cloud-computing.git
 cd cloud-computing
 ```
 
-### 2. Alles opzetten in een lege namespace
+### 2. Je Secret aanmaken
+
+Het wachtwoord van de database staat niet in Git. Maak eerst je eigen
+`k8s/secret.yaml` op basis van het voorbeeld:
+
+```bash
+cp k8s/secret.yaml.example k8s/secret.yaml
+```
+
+Vul in `k8s/secret.yaml` bij `POSTGRES_PASSWORD` een wachtwoord in (alleen
+letters en cijfers). Dit bestand staat in `.gitignore` en gaat nooit mee in Git.
+
+### 3. Alles opzetten in een lege namespace
 
 ```bash
 kubectl create namespace proef
@@ -59,7 +71,7 @@ kubectl apply -f k8s/ -n proef
 Dat maakt twee Deployments (`storingsmelder` en `db`) en twee Services
 (`storingsmelder` en `db`).
 
-### 3. Wachten tot alles draait
+### 4. Wachten tot alles draait
 
 ```bash
 kubectl get pods -n proef
@@ -82,7 +94,7 @@ kubectl get endpoints -n proef
 
 Bij `storingsmelder` horen twee adressen te staan, bij `db` een.
 
-### 4. Openen in je browser
+### 5. Openen in je browser
 
 De Services zijn van het type ClusterIP, dus alleen bereikbaar binnen de
 cluster. Leg tijdelijk een lijntje van je laptop naar de Service:
@@ -111,16 +123,12 @@ kubectl delete namespace proef
 De applicatie krijgt de environment variable `DATABASE_URL`:
 
 ```
-postgresql://storing:geheim@db:5432/storingen
+postgresql://storing:<wachtwoord>@db:5432/storingen
 ```
 
-De host `db` is de naam van de database-Service. Kubernetes-DNS zet die naam om
-naar de Service in dezelfde namespace, dus er staat nergens een IP-adres in de
-configuratie.
-
-> **TODO:** het wachtwoord staat voorlopig in platte tekst in
-> `k8s/deployment.yaml` en `k8s/db-deployment.yaml`. Dat wordt in opdracht 3
-> vervangen door een Secret.
+Die wordt in `k8s/deployment.yaml` opgebouwd uit losse stukken: gebruiker,
+host en database komen uit de ConfigMap `app-config`, het wachtwoord uit het
+Secret `app-secret`.
 
 > **Let op:** de database heeft nog geen blijvende opslag. Verwijder je de
 > database-Pod, dan zijn de meldingen weg.

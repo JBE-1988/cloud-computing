@@ -8,6 +8,7 @@ venv/
 *.db
 data/
 .env
+k8s/secret.yaml
 
 # Editors
 .vscode/

@@ -19,11 +19,9 @@ spec:
           image: postgres:16-alpine
           ports:
             - containerPort: 5432
-          env:
-            # TODO: wachtwoord staat hier in platte tekst, halen we eruit in opdracht 3 (Secret)
-            - name: POSTGRES_USER
-              value: storing
-            - name: POSTGRES_PASSWORD
-              value: geheim
-            - name: POSTGRES_DB
-              value: storingen
+          envFrom:
+            - configMapRef:
+                name: app-config
+            - secretRef:
+                name: app-secret
+                
