@@ -22,6 +22,10 @@ k8s/                    de manifests voor Kubernetes
   service.yaml            Service storingsmelder (poort 80 -> 8000)
   db-deployment.yaml      Deployment van PostgreSQL (1 replica, postgres:16-alpine)
   db-service.yaml         Service db (poort 5432), de host in DATABASE_URL
+  db-pvc.yaml             PersistentVolumeClaim db-data (1Gi) voor de database
+  configmap.yaml          ConfigMap app-config (gebruiker, host, database, titel)
+  secret.yaml.example     voorbeeld voor het Secret app-secret (wachtwoord)
+  ingress.yaml            Ingress op storingen.localhost, via Traefik
 compose.yml             oude opzet met Docker Compose (week 3), niet meer nodig
 ```
 
@@ -37,6 +41,18 @@ compose.yml             oude opzet met Docker Compose (week 3), niet meer nodig
 ```bash
 kubectl config current-context   # bv. docker-desktop
 kubectl get nodes                # minstens een node met status Ready
+```
+
+- [Helm](https://helm.sh), om de Ingress controller te installeren
+  (Windows: `winget install Helm.Helm`)
+- **Traefik** als Ingress controller. Zonder controller doet de Ingress niets.
+  Een keer per cluster installeren:
+
+```bash
+helm repo add traefik https://traefik.github.io/charts
+helm repo update
+helm install traefik traefik/traefik --namespace traefik --create-namespace --wait
+kubectl get ingressclass         # traefik (default)
 ```
 
 Je hoeft niets zelf te bouwen of in te loggen: de cluster haalt het image
@@ -61,62 +77,67 @@ cp k8s/secret.yaml.example k8s/secret.yaml
 Vul in `k8s/secret.yaml` bij `POSTGRES_PASSWORD` een wachtwoord in (alleen
 letters en cijfers). Dit bestand staat in `.gitignore` en gaat nooit mee in Git.
 
-### 3. Alles opzetten in een lege namespace
+### 3. Alles opzetten
 
 ```bash
-kubectl create namespace proef
-kubectl apply -f k8s/ -n proef
+kubectl apply -f k8s/
 ```
 
-Dat maakt twee Deployments (`storingsmelder` en `db`) en twee Services
-(`storingsmelder` en `db`).
+Dat maakt een ConfigMap, een Secret, een PersistentVolumeClaim, twee
+Deployments (`storingsmelder` en `db`), twee Services (`storingsmelder` en
+`db`) en een Ingress (`storingsmelder`).
 
 ### 4. Wachten tot alles draait
 
 ```bash
-kubectl get pods -n proef
-kubectl rollout status deployment/db -n proef
-kubectl rollout status deployment/storingsmelder -n proef
+kubectl get pods
+kubectl rollout status deployment/db
+kubectl rollout status deployment/storingsmelder
 ```
 
 Je ziet drie Pods op `Running`: een voor de database en twee voor de
 applicatie.
 
-> De applicatie-Pods kunnen de eerste halve minuut een of twee keer herstarten
+> De applicatie-Pods kunnen de eerste halve minuut een paar keer herstarten
 > (`CrashLoopBackOff`). Dat is normaal: de database is dan nog niet klaar.
 > Kubernetes blijft herstarten tot ze verbinding krijgen.
 
-Controleer dat de Services hun Pods gevonden hebben:
+Controleer dat de Services hun Pods en de Ingress zijn Service gevonden hebben:
 
 ```bash
-kubectl get endpoints -n proef
+kubectl get endpointslices
+kubectl describe ingress storingsmelder
 ```
-
-Bij `storingsmelder` horen twee adressen te staan, bij `db` een.
 
 ### 5. Openen in je browser
 
-De Services zijn van het type ClusterIP, dus alleen bereikbaar binnen de
-cluster. Leg tijdelijk een lijntje van je laptop naar de Service:
+Hostname: **http://storingen.localhost**
+
+Geen port-forward nodig: Traefik luistert op poort 80 van je laptop en stuurt
+verzoeken voor `storingen.localhost` door naar de Service `storingsmelder`.
+Je browser weet zelf dat `*.localhost` naar je eigen machine wijst.
+
+Controleren met curl (curl lost `.localhost` niet zelf op, dus geef de host mee):
 
 ```bash
-kubectl port-forward service/storingsmelder 8000:80 -n proef
-```
-
-Open http://localhost:8000. Controleer in een tweede venster met welke opslag
-de applicatie werkt:
-
-```bash
-curl http://localhost:8000/health
+curl -H "Host: storingen.localhost" http://localhost/health
 ```
 
 Daar hoort `"opslag": "PostgreSQL"` te staan.
 
+| Wat je ziet | Betekenis |
+|---|---|
+| `404 page not found` | Traefik heeft geen bruikbare regel: controleer `ingressClassName`, de naam van de Service en de poort (80, die van de Service) |
+| `503 no available server` | De regel klopt, maar er draait nog geen Pod. Even wachten, of kijk met `kubectl get pods` |
+
 ### Opruimen
 
 ```bash
-kubectl delete namespace proef
+kubectl delete -f k8s/
 ```
+
+> **Let op:** dit verwijdert ook de PersistentVolumeClaim, en daarmee de
+> meldingen in de database. Traefik blijft staan: die hoort bij de cluster.
 
 ### Hoe de applicatie haar database vindt
 
@@ -130,8 +151,9 @@ Die wordt in `k8s/deployment.yaml` opgebouwd uit losse stukken: gebruiker,
 host en database komen uit de ConfigMap `app-config`, het wachtwoord uit het
 Secret `app-secret`.
 
-> **Let op:** de database heeft nog geen blijvende opslag. Verwijder je de
-> database-Pod, dan zijn de meldingen weg.
+De data van PostgreSQL staat op de PersistentVolumeClaim `db-data`, gemount op
+`/var/lib/postgresql/data`. Verwijder je de database-Pod, dan maakt Kubernetes
+een nieuwe en zijn de meldingen er nog.
 
 ---
 
