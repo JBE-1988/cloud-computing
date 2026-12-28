@@ -1,0 +1,24 @@
+$ kubectl get pvc db-data
+NAME      STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+db-data   Bound    pvc-fa7888f2-2b4d-4f80-ba54-649c9b7f94ea   1Gi        RWO            standard       <unset>                 35m
+
+$ kubectl get pods -l app=db
+NAME                  READY   STATUS    RESTARTS   AGE
+db-55c847c58b-7d7jx   1/1     Running   0          35m
+
+$ kubectl delete pod/db-55c847c58b-7d7jx
+pod "db-55c847c58b-7d7jx" deleted from default namespace
+
+$ kubectl rollout status deployment/db --timeout=120s
+deployment "db" successfully rolled out
+
+$ kubectl get pods -l app=db
+NAME                  READY   STATUS    RESTARTS   AGE
+db-55c847c58b-5fj46   1/1     Running   0          9s
+
+$ curl -s -H "Host: storingen.localhost" http://localhost/health
+{"opslag":"PostgreSQL","status":"ok"}
+
+
+$ curl -s -H "Host: storingen.localhost" http://localhost/ | grep "open melding"
+2 open melding(en)

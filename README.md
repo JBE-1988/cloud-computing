@@ -46,6 +46,7 @@ kubectl get nodes                # minstens een node met status Ready
 - [Helm](https://helm.sh), om de Ingress controller te installeren
   (Windows: `winget install Helm.Helm`)
 - **Traefik** als Ingress controller. Zonder controller doet de Ingress niets.
+  (Niet ingress-nginx: dat project is sinds maart 2026 met pensioen, zie labo 7.)
   Een keer per cluster installeren:
 
 ```bash
@@ -82,6 +83,16 @@ letters en cijfers). Dit bestand staat in `.gitignore` en gaat nooit mee in Git.
 ```bash
 kubectl apply -f k8s/
 ```
+
+Liever in een verse namespace? De manifests bevatten geen vaste namespace:
+
+```bash
+kubectl create namespace proef
+kubectl apply -f k8s/ -n proef
+```
+
+Zet de hostnaam `storingen.localhost` maar in een namespace tegelijk: twee
+Ingresses met dezelfde host en hetzelfde pad zitten elkaar in de weg.
 
 Dat maakt een ConfigMap, een Secret, een PersistentVolumeClaim, twee
 Deployments (`storingsmelder` en `db`), twee Services (`storingsmelder` en
@@ -154,6 +165,15 @@ Secret `app-secret`.
 De data van PostgreSQL staat op de PersistentVolumeClaim `db-data`, gemount op
 `/var/lib/postgresql/data`. Verwijder je de database-Pod, dan maakt Kubernetes
 een nieuwe en zijn de meldingen er nog.
+
+---
+
+## Bewijs
+
+Wat je niet uit de code kan aflezen, staat als screenshot in de map
+[`bewijs/`](bewijs/), met uitleg in [`bewijs/README.md`](bewijs/README.md):
+data die het verwijderen van de database-Pod overleeft, Traefik met de Ingress,
+en twee backends achter een hostnaam.
 
 ---
 
